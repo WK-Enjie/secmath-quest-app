@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proportion Quest - Math Adventure</title>
+    
+    <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      },
+      startup: { typeset: false }
+    };
+    </script>
+    <script id="MathJax-script" async 
+        src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+    </script>
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+            min-height: 100vh; color: white; overflow-x: hidden;
+        }
+
+        .screen { display: none; min-height: 100vh; padding: 20px; }
+        .screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+        /* ── WELCOME ── */
+        .welcome-title {
+            font-size: 3em; font-weight: bold;
+            background: linear-gradient(45deg, #f7971e, #ffd200);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text; text-align: center; margin-bottom: 10px;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse { 0%,100%{transform:scale(1);}50%{transform:scale(1.05);} }
+
+        .welcome-subtitle { font-size: 1.3em; color: #a8d8ea; text-align: center; margin-bottom: 30px; }
+        .topic-badge {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            padding: 10px 25px; border-radius: 25px; font-size: 1em;
+            margin-bottom: 25px; border: 2px solid rgba(255,255,255,0.3);
+        }
+        .name-input-container {
+            background: rgba(255,255,255,0.1); backdrop-filter: blur(10px);
+            border-radius: 20px; padding: 35px; width: 100%; max-width: 520px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .name-input-container h2 { text-align: center; margin-bottom: 18px; color: #ffd200; }
+
+        input[type="text"] {
+            width: 100%; padding: 14px 18px; border-radius: 10px;
+            border: 2px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.1);
+            color: white; font-size: 1.1em; margin-bottom: 18px; outline: none; transition: border-color 0.3s;
+        }
+        input[type="text"]:focus { border-color: #ffd200; }
+        input[type="text"]::placeholder { color: rgba(255,255,255,0.5); }
+
+        .btn {
+            padding: 14px 36px; border: none; border-radius: 50px; font-size: 1.05em;
+            font-weight: bold; cursor: pointer; transition: all 0.3s;
+            text-transform: uppercase; letter-spacing: 1px;
+        }
+        .btn-primary { background: linear-gradient(45deg,#f7971e,#ffd200); color: #1a1a2e; width: 100%; }
+        .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(247,151,30,0.4); }
+        .btn-secondary { background: linear-gradient(45deg,#667eea,#764ba2); color: white; margin: 5px; }
+        .btn-secondary:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(102,126,234,0.4); }
+
+        /* selector cards */
+        .mode-card {
+            cursor: pointer; background: rgba(255,255,255,0.05);
+            border: 2px solid rgba(255,255,255,0.2); border-radius: 12px;
+            padding: 10px 14px; transition: all 0.3s; text-align: center; flex: 1;
+        }
+        .mode-card.selected { border-color: #ffd200; background: rgba(255,210,0,0.12); }
+        .mode-card:hover:not(.selected) { border-color: rgba(255,210,0,0.5); }
+        .mode-icon { font-size: 1.5em; }
+        .mode-name { font-size: 0.88em; font-weight: bold; margin-top: 4px; }
+        .mode-desc { font-size: 0.7em; color: #a8d8ea; }
+
+        .selector-section { flex: 1; min-width: 160px; }
+        .selector-label { color: #a8d8ea; font-size: 0.85em; margin-bottom: 8px; text-align: center; }
+        .selector-row { display: flex; gap: 8px; justify-content: center; }
+
+        /* ── HUD ── */
+        .hud {
+            position: fixed; top: 0; left: 0; right: 0; background: rgba(0,0,0,0.75);
+            backdrop-filter: blur(10px); padding: 10px 20px; display: flex;
+            justify-content: space-between; align-items: center;
+            z-index: 100; border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .hud-item { display: flex; flex-direction: column; align-items: center; }
+        .hud-label { font-size: 0.68em; color: #a8d8ea; text-transform: uppercase; letter-spacing: 1px; }
+        .hud-value { font-size: 1.15em; font-weight: bold; color: #ffd200; }
+        .coins-display { display: flex; align-items: center; gap: 5px; }
+        .coin-icon {
+            width: 24px; height: 24px; background: linear-gradient(45deg,#f7971e,#ffd200);
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 0.75em; font-weight: bold; color: #1a1a2e;
+        }
+
+        /* ── QUESTION SCREEN ── */
+        #questionScreen { padding-top: 80px; }
+        .question-container {
+            background: rgba(255,255,255,0.08); backdrop-filter: blur(10px);
+            border-radius: 25px; padding: 38px; width: 100%; max-width: 750px;
+            border: 1px solid rgba(255,255,255,0.15); box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        .question-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .question-type-badge { padding: 5px 14px; border-radius: 15px; font-size: 0.85em; font-weight: bold; }
+        .badge-direct   { background: linear-gradient(45deg,#11998e,#38ef7d); color:#1a1a2e; }
+        .badge-inverse  { background: linear-gradient(45deg,#f7971e,#ffd200);  color:#1a1a2e; }
+        .badge-conceptual { background: linear-gradient(45deg,#667eea,#764ba2); color:white; }
+        .difficulty-stars { color: #ffd200; font-size: 1.1em; }
+        .question-text { font-size: 1.12em; line-height: 1.9; margin-bottom: 22px; color: #e0e0e0; }
+
+        /* timer */
+        .timer-wrapper { margin-bottom: 16px; }
+        .timer-countdown {
+            text-align: center; font-size: 0.82em; color: #a8d8ea;
+            margin-bottom: 4px; transition: color 0.3s;
+        }
+        .timer-countdown.warning { color: #f53844; font-weight: bold; }
+        .timer-bar { height: 7px; background: rgba(255,255,255,0.1); border-radius: 10px; overflow: hidden; }
+        .timer-fill { height: 100%; background: linear-gradient(45deg,#38ef7d,#11998e); border-radius: 10px; transition: width 1s linear; }
+        .timer-fill.warning { background: linear-gradient(45deg,#f53844,#ef5350); }
+
+        /* lifelines */
+        .lifelines-container { display: flex; gap: 10px; justify-content: center; margin-bottom: 18px; }
+        .lifeline-wrapper { display: flex; flex-direction: column; align-items: center; }
+        .lifeline-btn {
+            width: 50px; height: 50px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.3);
+            background: rgba(255,255,255,0.1); color: white; font-size: 1.3em; cursor: pointer;
+            transition: all 0.3s; display: flex; align-items: center; justify-content: center;
+        }
+        .lifeline-btn:hover:not(:disabled) { background: rgba(255,255,255,0.2); border-color: #ffd200; transform: scale(1.1); }
+        .lifeline-btn:disabled { opacity: 0.25; cursor: not-allowed; }
+        .lifeline-label { font-size: 0.62em; margin-top: 4px; color: #a8d8ea; text-align: center; }
+
+        /* streak */
+        .streak-display { text-align: center; margin-bottom: 12px; }
+        .streak-flames { font-size: 1.4em; }
+        .streak-text { font-size: 0.85em; color: #f7971e; margin-top: 2px; }
+
+        /* hint */
+        .hint-box {
+            background: rgba(247,151,30,0.1); border: 1px solid rgba(247,151,30,0.4);
+            border-radius: 12px; padding: 12px 16px; margin-bottom: 14px;
+            color: #f7971e; font-size: 0.9em; display: none; line-height: 1.6;
+        }
+
+        /* MCQ */
+        .choices-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; margin-bottom: 18px; }
+        .choice-btn {
+            padding: 15px 16px; border: 2px solid rgba(255,255,255,0.2); border-radius: 14px;
+            background: rgba(255,255,255,0.05); color: white; font-size: 0.97em; cursor: pointer;
+            transition: all 0.3s; text-align: left; display: flex; align-items: flex-start; gap: 10px;
+        }
+        .choice-btn:hover:not(:disabled) { border-color: #667eea; background: rgba(102,126,234,0.2); transform: translateY(-2px); }
+        .choice-btn.correct   { border-color:#38ef7d!important; background:rgba(56,239,125,0.18)!important; animation:correctFlash 0.5s ease; }
+        .choice-btn.wrong     { border-color:#f53844!important; background:rgba(245,56,68,0.18)!important; animation:wrongShake 0.5s ease; }
+        .choice-btn.reveal-correct { border-color:#38ef7d!important; background:rgba(56,239,125,0.1)!important; }
+        .choice-btn.eliminated { opacity:0.12!important; cursor:not-allowed; pointer-events:none; }
+        .choice-label { color:#ffd200; font-weight:bold; flex-shrink:0; min-width:22px; }
+        @keyframes correctFlash { 0%,100%{transform:scale(1);}50%{transform:scale(1.04);} }
+        @keyframes wrongShake   { 0%,100%{transform:translateX(0);}25%{transform:translateX(-8px);}75%{transform:translateX(8px);} }
+
+        /* fill-in */
+        .fill-blank-container { display: flex; flex-direction: column; gap: 13px; margin-bottom: 18px; }
+        .fill-blank-input {
+            width: 100%; padding: 14px 18px; border-radius: 12px;
+            border: 2px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.1);
+            color: white; font-size: 1.1em; outline: none; transition: border-color 0.3s;
+        }
+        .fill-blank-input:focus { border-color: #667eea; }
+        .fill-blank-input.correct { border-color:#38ef7d; background:rgba(56,239,125,0.1); }
+        .fill-blank-input.wrong   { border-color:#f53844; background:rgba(245,56,68,0.1); }
+        .submit-answer-btn {
+            padding: 12px 32px; background: linear-gradient(45deg,#667eea,#764ba2);
+            border: none; border-radius: 25px; color: white; font-size: 1em;
+            font-weight: bold; cursor: pointer; transition: all 0.3s; align-self: center;
+        }
+        .submit-answer-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(102,126,234,0.4); }
+        .submit-answer-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .correct-answer-reveal { color:#38ef7d; font-size:0.88em; margin-top:6px; }
+
+        /* feedback */
+        .feedback-box { padding: 20px; border-radius: 15px; margin-top: 18px; display: none; animation: slideIn 0.4s ease; }
+        @keyframes slideIn { from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);} }
+        .feedback-box.correct { background:rgba(56,239,125,0.1);  border:1px solid rgba(56,239,125,0.55); }
+        .feedback-box.wrong   { background:rgba(245,56,68,0.1);   border:1px solid rgba(245,56,68,0.55); }
+        .feedback-title { font-size: 1.15em; font-weight: bold; margin-bottom: 6px; }
+        .feedback-explanation { color:#e0e0e0; line-height:1.8; font-size:0.94em; margin-top:8px; }
+
+        .next-btn {
+            margin-top: 14px; padding: 11px 32px;
+            background: linear-gradient(45deg,#f7971e,#ffd200);
+            border: none; border-radius: 25px; color: #1a1a2e;
+            font-size: 1em; font-weight: bold; cursor: pointer; transition: all 0.3s;
+        }
+        .next-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(247,151,30,0.4); }
+
+        /* progress */
+        .progress-bar-container { width: 100%; max-width: 750px; margin-bottom: 18px; }
+        .progress-bar-track { height: 8px; background: rgba(255,255,255,0.1); border-radius: 10px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; background: linear-gradient(45deg,#667eea,#764ba2); border-radius: 10px; transition: width 0.5s ease; }
+        .progress-text { text-align: center; font-size: 0.82em; color: #a8d8ea; margin-top: 5px; }
+
+        /* ── SPIN SCREEN ── */
+        #spinScreen { padding-top: 80px; }
+        .spin-container { text-align: center; width: 100%; max-width: 650px; }
+        .spin-title {
+            font-size: 2.4em; font-weight: bold;
+            background: linear-gradient(45deg,#f7971e,#ffd200);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text; margin-bottom: 8px;
+        }
+        .spin-subtitle { color:#a8d8ea; font-size:1.05em; margin-bottom:8px; }
+        .spin-coins-info { color:#ffd200; font-size:1em; margin-bottom:25px; }
+
+        .slot-machine {
+            background: linear-gradient(135deg,#2d1b69,#11998e); border-radius: 25px;
+            padding: 28px; border: 3px solid #ffd200;
+            box-shadow: 0 0 40px rgba(255,210,0,0.3), inset 0 0 30px rgba(0,0,0,0.3);
+            margin: 0 auto 25px; max-width: 480px;
+        }
+        .slot-reels { display: flex; justify-content: center; gap: 14px; margin-bottom: 22px; }
+        .slot-reel {
+            width: 105px; height: 105px; background: rgba(0,0,0,0.55); border-radius: 14px;
+            border: 3px solid rgba(255,255,255,0.3); display: flex; align-items: center;
+            justify-content: center; font-size: 2.8em; overflow: hidden;
+        }
+        .reel-content.spinning { animation: reelSpin 0.1s linear infinite; }
+        @keyframes reelSpin { 0%{transform:translateY(0);opacity:1;}50%{transform:translateY(-10px);opacity:0.4;}100%{transform:translateY(0);opacity:1;} }
+
+        .spin-result-display {
+            background: rgba(0,0,0,0.3); border-radius: 12px; padding: 14px; margin-bottom: 18px;
+            font-size: 1.05em; min-height: 56px; display: flex; align-items: center; justify-content: center;
+        }
+        .spin-btn {
+            padding: 16px 55px; background: linear-gradient(45deg,#f7971e,#ffd200); border: none;
+            border-radius: 50px; color: #1a1a2e; font-size: 1.25em; font-weight: bold; cursor: pointer;
+            transition: all 0.3s; box-shadow: 0 8px 25px rgba(247,151,30,0.4);
+            text-transform: uppercase; letter-spacing: 2px;
+        }
+        .spin-btn:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 12px 35px rgba(247,151,30,0.6); }
+        .spin-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+        .skip-spin-btn {
+            display: block; margin: 13px auto 0; padding: 9px 28px; background: transparent;
+            border: 2px solid rgba(255,255,255,0.3); border-radius: 25px;
+            color: rgba(255,255,255,0.65); cursor: pointer; transition: all 0.3s; font-size: 0.92em;
+        }
+        .skip-spin-btn:hover { border-color: white; color: white; }
+
+        .prizes-table {
+            background: rgba(255,255,255,0.05); border-radius: 14px; padding: 18px;
+            margin: 18px auto 0; max-width: 480px; text-align: left;
+        }
+        .prizes-table h3 { text-align:center; color:#ffd200; margin-bottom:12px; font-size:0.95em; text-transform:uppercase; letter-spacing:1px; }
+        .prize-row { display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px solid rgba(255,255,255,0.07); font-size:0.88em; }
+        .prize-row:last-child { border-bottom:none; }
+        .prize-reward { color:#38ef7d; font-weight:bold; }
+
+        /* ── WIN OVERLAY ── */
+        .win-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.87); z-index:200; flex-direction:column; align-items:center; justify-content:center; }
+        .win-overlay.show { display:flex; }
+        .win-card { background:linear-gradient(135deg,#1a1a2e,#16213e); border:3px solid #ffd200; border-radius:28px; padding:45px 55px; text-align:center; max-width:410px; animation:popIn 0.45s cubic-bezier(0.175,0.885,0.32,1.275); }
+        @keyframes popIn { 0%{transform:scale(0.5);opacity:0;}100%{transform:scale(1);opacity:1;} }
+        .win-emoji { font-size:4.5em; margin-bottom:12px; }
+        .win-title  { font-size:2.1em; font-weight:bold; color:#ffd200; margin-bottom:8px; }
+        .win-amount { font-size:2.7em; font-weight:bold; color:#38ef7d; margin-bottom:12px; }
+        .win-message { color:#a8d8ea; margin-bottom:22px; }
+        .confetti-piece { position:fixed; width:10px; height:10px; top:-20px; z-index:201; animation:confettiFall linear forwards; }
+        @keyframes confettiFall { 0%{transform:translateY(0) rotate(0deg);opacity:1;}100%{transform:translateY(110vh) rotate(720deg);opacity:0;} }
+
+        /* ── RESULTS ── */
+        #resultsScreen { padding-top: 20px; }
+        .results-container { background:rgba(255,255,255,0.08); backdrop-filter:blur(10px); border-radius:24px; padding:38px; width:100%; max-width:700px; border:1px solid rgba(255,255,255,0.15); text-align:center; }
+        .results-title { font-size:2.4em; font-weight:bold; background:linear-gradient(45deg,#f7971e,#ffd200); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin-bottom:8px; }
+        .score-circle { width:145px; height:145px; border-radius:50%; background:linear-gradient(135deg,#667eea,#764ba2); display:flex; flex-direction:column; align-items:center; justify-content:center; margin:22px auto; box-shadow:0 0 40px rgba(102,126,234,0.5); }
+        .score-number { font-size:2.8em; font-weight:bold; color:white; }
+        .score-label  { font-size:0.82em; color:rgba(255,255,255,0.8); }
+        .stats-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:13px; margin:22px 0; }
+        .stat-card { background:rgba(255,255,255,0.05); border-radius:14px; padding:18px 8px; border:1px solid rgba(255,255,255,0.1); }
+        .stat-value { font-size:1.9em; font-weight:bold; color:#ffd200; }
+        .stat-label { font-size:0.78em; color:#a8d8ea; margin-top:4px; }
+        .performance-msg { font-size:1.05em; color:#a8d8ea; margin:13px 0 22px; line-height:1.65; }
+
+        .review-section { text-align:left; margin-top:18px; }
+        .review-section h3 { color:#ffd200; margin-bottom:10px; text-align:center; font-size:0.95em; text-transform:uppercase; letter-spacing:1px; }
+        .review-item { border-radius:9px; padding:9px 13px; margin-bottom:7px; font-size:0.86em; display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+        .review-item.correct-item { background:rgba(56,239,125,0.07); border:1px solid rgba(56,239,125,0.22); }
+        .review-item.wrong-item   { background:rgba(245,56,68,0.07);  border:1px solid rgba(245,56,68,0.22); }
+        .review-tag { font-size:0.74em; padding:2px 8px; border-radius:10px; white-space:nowrap; }
+        .tag-direct  { background:rgba(56,239,125,0.2); color:#38ef7d; }
+        .tag-inverse { background:rgba(247,151,30,0.2); color:#f7971e; }
+
+        /* ── LEADERBOARD ── */
+        #leaderboardScreen { padding-top: 20px; }
+        .leaderboard-table { width:100%; border-collapse:collapse; margin:13px 0; }
+        .leaderboard-table th { background:rgba(102,126,234,0.22); padding:9px 11px; text-align:left; font-size:0.82em; color:#a8d8ea; text-transform:uppercase; letter-spacing:1px; }
+        .leaderboard-table td { padding:9px 11px; border-bottom:1px solid rgba(255,255,255,0.06); font-size:0.9em; }
+        .leaderboard-table tr:hover td { background:rgba(255,255,255,0.03); }
+        .highlight-row td { background:rgba(102,126,234,0.14)!important; }
+        .results-buttons { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:18px; }
+
+        @media (max-width:600px) {
+            .welcome-title { font-size:2em; }
+            .choices-grid { grid-template-columns:1fr; }
+            .slot-reel { width:78px; height:78px; font-size:2.1em; }
+            .question-container { padding:22px 14px; }
+            .win-card { padding:32px 22px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ══════════════════ WELCOME ══════════════════ -->
+<div id="welcomeScreen" class="screen active">
+    <div class="welcome-title">⚡ Proportion Quest</div>
+    <div class="welcome-subtitle">Master Direct &amp; Inverse Proportion</div>
+    <div class="topic-badge">📐 Lower Secondary Mathematics</div>
+
+    <div class="name-input-container">
+        <h2>🎮 Enter Your Name</h2>
+        <input type="text" id="playerName" placeholder="Your name here…" maxlength="20"
+               onkeydown="if(event.key==='Enter') startGame()">
+
+        <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:18px;">
+
+            <div class="selector-section">
+                <div class="selector-label">1. Difficulty</div>
+                <div class="selector-row">
+                    <div class="mode-card selected" id="diffStandard"
+                         onclick="selectDifficulty('standard',this)">
+                        <div class="mode-icon">🎯</div>
+                        <div class="mode-name">Standard</div>
+                        <div class="mode-desc">Levels 1 &amp; 2</div>
+                    </div>
+                    <div class="mode-card" id="diffAdvanced"
+                         onclick="selectDifficulty('advanced',this)">
+                        <div class="mode-icon">🔥</div>
+                        <div class="mode-name">Advanced</div>
+                        <div class="mode-desc">Levels 2 &amp; 3</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="selector-section">
+                <div class="selector-label">2. Mode</div>
+                <div class="selector-row">
+                    <div class="mode-card selected" id="modePractice"
+                         onclick="selectMode('practice',this)">
+                        <div class="mode-icon">📚</div>
+                        <div class="mode-name">Practice</div>
+                        <div class="mode-desc">No timer</div>
+                    </div>
+                    <div class="mode-card" id="modeChallenge"
+                         onclick="selectMode('challenge',this)">
+                        <div class="mode-icon">⚡</div>
+                        <div class="mode-name">Challenge</div>
+                        <div class="mode-desc">60 s timer</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="startGame()">🚀 Start Game!</button>
+    </div>
+</div>
+
+<!-- ══════════════════ HUD ══════════════════ -->
+<div class="hud" id="gameHud" style="display:none;">
+    <div class="hud-item">
+        <div class="hud-label">Player</div>
+        <div class="hud-value" id="hudName">—</div>
+    </div>
+    <div class="hud-item">
+        <div class="hud-label">Score</div>
+        <div class="hud-value" id="hudScore">0</div>
+    </div>
+    <div class="hud-item">
+        <div class="hud-label">Coins</div>
+        <div class="coins-display">
+            <div class="coin-icon">₵</div>
+            <div class="hud-value" id="hudCoins">0</div>
+        </div>
+    </div>
+    <div class="hud-item">
+        <div class="hud-label">Streak 🔥</div>
+        <div class="hud-value" id="hudStreak">0</div>
+    </div>
+</div>
+
+<!-- ══════════════════ QUESTION SCREEN ══════════════════ -->
+<div id="questionScreen" class="screen">
+    <div class="progress-bar-container">
+        <div class="progress-bar-track">
+            <div class="progress-bar-fill" id="progressBar" style="width:0%"></div>
+        </div>
+        <div class="progress-text" id="progressText">Question 1 of 10</div>
+    </div>
+
+    <div class="question-container">
+        <div class="question-header">
+            <span class="question-type-badge" id="questionTypeBadge">Direct</span>
+            <span class="difficulty-stars"    id="difficultyStars">★☆☆</span>
+        </div>
+
+        <!-- timer (challenge mode) -->
+        <div class="timer-wrapper" id="timerWrapper" style="display:none;">
+            <div class="timer-countdown" id="timerCountdown">60s</div>
+            <div class="timer-bar">
+                <div class="timer-fill" id="timerFill" style="width:100%"></div>
+            </div>
+        </div>
+
+        <div class="lifelines-container">
+            <div class="lifeline-wrapper">
+                <button class="lifeline-btn" id="hintLifeline"  onclick="useHint()"       title="Hint (costs 3 coins)">💡</button>
+                <div class="lifeline-label">Hint<br><span style="color:#f7971e;">−3₵</span></div>
+            </div>
+            <div class="lifeline-wrapper">
+                <button class="lifeline-btn" id="fiftyLifeline" onclick="useFiftyFifty()" title="50:50 (costs 5 coins)">✂️</button>
+                <div class="lifeline-label">50:50<br><span style="color:#f7971e;">−5₵</span></div>
+            </div>
+            <div class="lifeline-wrapper">
+                <button class="lifeline-btn" id="skipLifeline"  onclick="useSkip()"       title="Skip question">⏭️</button>
+                <div class="lifeline-label">Skip</div>
+            </div>
+        </div>
+
+        <div class="streak-display" id="streakDisplay" style="display:none;">
+            <div class="streak-flames" id="streakFlames">🔥🔥</div>
+            <div class="streak-text"   id="streakText">2× Streak Bonus!</div>
+        </div>
+
+        <div class="hint-box" id="hintBox">💡 <span id="hintText"></span></div>
+        <div class="question-text" id="questionText"></div>
+        <div id="answerArea"></div>
+
+        <div class="feedback-box" id="feedbackBox">
+            <div class="feedback-title" id="feedbackTitle"></div>
+            <div class="feedback-explanation" id="feedbackExplanation"></div>
+            <div style="margin-top:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                <button class="next-btn" onclick="nextQuestion()">Next Question →</button>
+                <span id="coinEarned" style="color:#ffd200;font-weight:bold;"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════ SPIN SCREEN ══════════════════ -->
+<div id="spinScreen" class="screen">
+    <div class="spin-container">
+        <div class="spin-title">🎰 Lucky Spin!</div>
+        <div class="spin-subtitle">You've completed the question set!</div>
+        <div class="spin-coins-info">
+            You earned <span id="spinCoinCount" style="font-weight:bold;">0</span> coins 💰
+        </div>
+
+        <div class="slot-machine">
+            <div class="slot-reels">
+                <div class="slot-reel"><div class="reel-content" id="reel1">❓</div></div>
+                <div class="slot-reel"><div class="reel-content" id="reel2">❓</div></div>
+                <div class="slot-reel"><div class="reel-content" id="reel3">❓</div></div>
+            </div>
+            <div class="spin-result-display" id="spinResultDisplay">
+                <span style="color:#a8d8ea;">Press SPIN to try your luck!</span>
+            </div>
+            <button class="spin-btn" id="spinBtn" onclick="spinSlots()">🎲 SPIN!</button>
+        </div>
+
+        <div class="prizes-table">
+            <h3>🏆 Prize Table</h3>
+            <div class="prize-row"><span>🌟🌟🌟 Three Stars</span>   <span class="prize-reward">+50 Coins</span></div>
+            <div class="prize-row"><span>💎💎💎 Three Diamonds</span><span class="prize-reward">+40 Coins</span></div>
+            <div class="prize-row"><span>🔥🔥🔥 Three Fire</span>    <span class="prize-reward">+35 Coins</span></div>
+            <div class="prize-row"><span>Any other Three of a Kind</span><span class="prize-reward">+25 Coins</span></div>
+            <div class="prize-row"><span>Two of a Kind</span>          <span class="prize-reward">+10 Coins</span></div>
+            <div class="prize-row"><span>No Match</span>               <span class="prize-reward">+5 Consolation</span></div>
+        </div>
+
+        <button class="skip-spin-btn" onclick="goToResults()">Skip to Results →</button>
+    </div>
+</div>
+
+<!-- ══════════════════ WIN OVERLAY ══════════════════ -->
+<div class="win-overlay" id="winOverlay">
+    <div class="win-card">
+        <div class="win-emoji"  id="winEmoji">🎉</div>
+        <div class="win-title"  id="winTitle">JACKPOT!</div>
+        <div class="win-amount" id="winAmount">+50 Coins!</div>
+        <div class="win-message" id="winMessage">Amazing luck!</div>
+        <button class="btn btn-primary" style="margin-top:12px;"
+                onclick="closeWinOverlay()">Continue 🚀</button>
+    </div>
+</div>
+
+<!-- ══════════════════ RESULTS ══════════════════ -->
+<div id="resultsScreen" class="screen">
+    <div class="results-container">
+        <div class="results-title">📊 Final Results</div>
+        <div style="color:#a8d8ea;font-size:0.95em;" id="resultsPlayerName"></div>
+        <div class="score-circle">
+            <div class="score-number" id="resultsScore">0</div>
+            <div class="score-label">points</div>
+        </div>
+        <div class="stats-grid">
+            <div class="stat-card"><div class="stat-value" id="statCorrect">0</div><div class="stat-label">✅ Correct</div></div>
+            <div class="stat-card"><div class="stat-value" id="statWrong">0</div>  <div class="stat-label">❌ Wrong</div></div>
+            <div class="stat-card"><div class="stat-value" id="statCoins">0</div>  <div class="stat-label">💰 Coins</div></div>
+        </div>
+        <div class="performance-msg" id="performanceMsg"></div>
+        <div class="review-section">
+            <h3>📝 Question Review</h3>
+            <div id="reviewList"></div>
+        </div>
+        <div class="results-buttons">
+            <button class="btn btn-primary"   onclick="restartGame()">🔄 Play Again</button>
+            <button class="btn btn-secondary" onclick="showLeaderboard()">🏆 Leaderboard</button>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════ LEADERBOARD ══════════════════ -->
+<div id="leaderboardScreen" class="screen">
+    <div class="results-container">
+        <div class="results-title">🏆 Hall of Fame</div>
+        <div style="color:#a8d8ea;margin-bottom:18px;font-size:0.92em;">Top Proportion Masters</div>
+        <div id="leaderboardContent"></div>
+        <div class="results-buttons">
+            <button class="btn btn-secondary" onclick="showScreen('resultsScreen')">← Results</button>
+            <button class="btn btn-primary"   onclick="restartGame()">🔄 Play Again</button>
+        </div>
+    </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════
+   QUESTION BANK  — 35 questions
+   Standard = difficulty 1 & 2
+   Advanced  = difficulty 2 & 3
+════════════════════════════════════════════════ */
+const questionBank = [
+
+  /* ── DIFFICULTY 1 (10 questions) ────────────────────── */
+  {
+    id:1, type:"direct", subtype:"k-value", difficulty:1, format:"mcq",
+    question:"Given that $y$ is directly proportional to $x$, and $y = 12$ when $x = 4$. Find the constant of proportionality $k$.",
+    choices:["$k = 3$","$k = 4$","$k = 8$","$k = 48$"], correct:0,
+    hint:"Write $y = kx$. Substitute the given values and solve for $k$.",
+    explanation:"Since $y \\propto x$, we write $y = kx$.<br>Substituting $x=4,\\;y=12$:$$12 = k(4) \\implies k = \\frac{12}{4} = \\boldsymbol{3}$$",
+    coins:10
+  },
+  {
+    id:2, type:"direct", subtype:"k-value", difficulty:1, format:"mcq",
+    question:"If $y \\propto x$ and $y = 20$ when $x = 5$, what is $k$?",
+    choices:["$k = 2$","$k = 4$","$k = 15$","$k = 100$"], correct:1,
+    hint:"Use $y = kx$ and solve for $k$.",
+    explanation:"$$y = kx \\implies 20 = k(5) \\implies k = \\frac{20}{5} = \\boldsymbol{4}$$",
+    coins:10
+  },
+  {
+    id:3, type:"direct", subtype:"equation", difficulty:1, format:"mcq",
+    question:"Given $y \\propto x$ with $k = 7$. Which equation is correct?",
+    choices:["$y = 7x$","$y = x + 7$","$y = \\dfrac{7}{x}$","$x = 7y$"], correct:0,
+    hint:"Direct proportion: $y = kx$.",
+    explanation:"With $k = 7$ the equation is $\\boldsymbol{y = 7x}$.",
+    coins:10
+  },
+  {
+    id:4, type:"inverse", subtype:"k-value", difficulty:1, format:"mcq",
+    question:"Given $y$ is inversely proportional to $x$, and $y = 8$ when $x = 3$. Find $k$.",
+    choices:["$k = 11$","$k = 24$","$k = 5$","$k = 3$"], correct:1,
+    hint:"Inverse proportion: $y = \\dfrac{k}{x}$, so $k = xy$.",
+    explanation:"$$k = xy = 8 \\times 3 = \\boldsymbol{24}$$",
+    coins:10
+  },
+  {
+    id:5, type:"inverse", subtype:"k-value", difficulty:1, format:"fill",
+    question:"If $y \\propto \\dfrac{1}{x}$ and $y = 5$ when $x = 6$, find $k$. (Enter a number.)",
+    correct:"30",
+    hint:"$k = x \\times y$.",
+    explanation:"$$k = x \\times y = 6 \\times 5 = \\boldsymbol{30}$$",
+    coins:10
+  },
+  {
+    id:6, type:"inverse", subtype:"equation", difficulty:1, format:"mcq",
+    question:"Which equation represents $y$ inversely proportional to $x$ with $k = 12$?",
+    choices:["$y = 12x$","$y = \\dfrac{x}{12}$","$y = \\dfrac{12}{x}$","$y = 12 - x$"], correct:2,
+    hint:"Inverse proportion: $y = \\dfrac{k}{x}$.",
+    explanation:"With $k=12$: $\\boldsymbol{y = \\dfrac{12}{x}}$.",
+    coins:10
+  },
+  {
+    id:7, type:"direct", subtype:"conceptual", difficulty:1, format:"mcq",
+    question:"Which scenario describes a <strong>direct</strong> proportion?",
+    choices:["As speed increases, travel time decreases.","As workers increase, days to finish decreases.","As books bought increases, total cost increases.","As pipe diameter increases, fill-time decreases."],
+    correct:2,
+    hint:"In direct proportion both quantities change in the same direction.",
+    explanation:"Direct proportion: both change in the <em>same</em> direction.<br>More books → higher cost ✅",
+    coins:10
+  },
+  {
+    id:8, type:"inverse", subtype:"conceptual", difficulty:1, format:"mcq",
+    question:"Which scenario describes an <strong>inverse</strong> proportion?",
+    choices:["More exercise → more calories burned.","Fewer workers → more days needed.","Higher price → greater revenue.","Longer journey → more fuel used."],
+    correct:1,
+    hint:"Inverse proportion: as one increases, the other decreases.",
+    explanation:"Inverse proportion: opposite directions.<br>Fewer workers → more days ✅",
+    coins:10
+  },
+  {
+    id:9, type:"direct", subtype:"application", difficulty:1, format:"mcq",
+    question:"50 USD gives 67 SGD. How much SGD will 150 USD give?",
+    choices:["201 SGD","134 SGD","234.50 SGD","150 SGD"], correct:0,
+    hint:"150 USD is 3× 50 USD, so SGD is also multiplied by 3.",
+    explanation:"$$67 \\times 3 = \\boldsymbol{201} \\text{ SGD}$$",
+    coins:10
+  },
+  {
+    id:10, type:"inverse", subtype:"equation", difficulty:1, format:"mcq",
+    question:"If $P \\propto \\dfrac{1}{V}$, which equation is correct?",
+    choices:["$P = kV$","$V = kP$","$P = \\dfrac{k}{V}$","$P = V + k$"], correct:2,
+    hint:"Inverse proportion divides the constant by the variable.",
+    explanation:"The correct form is $\\boldsymbol{P = \\dfrac{k}{V}}$.",
+    coins:10
+  },
+
+  /* ── DIFFICULTY 2 (12 questions) ────────────────────── */
+  {
+    id:11, type:"direct", subtype:"k-value", difficulty:2, format:"mcq",
+    question:"Given $y \\propto x^{2}$ and $y = 75$ when $x = 5$. Find $k$.",
+    choices:["$k = 1$","$k = 2$","$k = 3$","$k = 5$"], correct:2,
+    hint:"Write $y = kx^2$, substitute, solve for $k$.",
+    explanation:"$$75 = k(25) \\implies k = \\frac{75}{25} = \\boldsymbol{3}$$",
+    coins:15
+  },
+  {
+    id:12, type:"direct", subtype:"k-value", difficulty:2, format:"mcq",
+    question:"If $y \\propto \\sqrt{x}$ and $y = 18$ when $x = 9$, find $k$.",
+    choices:["$k = 2$","$k = 6$","$k = 3$","$k = 9$"], correct:1,
+    hint:"Write $y = k\\sqrt{x}$, substitute, solve.",
+    explanation:"$$18 = k(3) \\implies k = \\boldsymbol{6}$$",
+    coins:15
+  },
+  {
+    id:13, type:"direct", subtype:"equation", difficulty:2, format:"fill",
+    question:"Given $p \\propto q^{2}$ and $p = 8$ when $q = 2$. Find $k$ (where $p = kq^2$). Enter a number.",
+    correct:"2",
+    hint:"Substitute into $p = kq^2$ and solve.",
+    explanation:"$$8 = k(4) \\implies k = \\boldsymbol{2}$$<br>Equation: $p = 2q^2$.",
+    coins:15
+  },
+  {
+    id:14, type:"direct", subtype:"application", difficulty:2, format:"mcq",
+    question:"A car covers 150 km in 3 h at constant speed. How far in 7 h?",
+    choices:["300 km","350 km","400 km","250 km"], correct:1,
+    hint:"Find $k$ (speed), then $d = kt$ with $t=7$.",
+    explanation:"$$k = \\frac{150}{3} = 50 \\text{ km/h}$$When $t=7$: $d = 50(7) = \\boldsymbol{350}$ km.",
+    coins:15
+  },
+  {
+    id:15, type:"direct", subtype:"application", difficulty:2, format:"fill",
+    question:"6 apples cost \\$4.50. How much do 10 apples cost? (Enter the number, e.g. 7.50)",
+    correct:"7.50",
+    acceptedAnswers:["7.5"],
+    hint:"Find cost per apple, then multiply by 10.",
+    explanation:"$$k = \\frac{4.50}{6} = 0.75 \\text{ per apple}$$$$C = 0.75 \\times 10 = \\boldsymbol{\\$7.50}$$",
+    coins:15
+  },
+  {
+    id:16, type:"inverse", subtype:"k-value", difficulty:2, format:"mcq",
+    question:"Given $y \\propto \\dfrac{1}{x^{2}}$ and $y = 4$ when $x = 3$. Find $k$.",
+    choices:["$k=12$","$k=24$","$k=36$","$k=9$"], correct:2,
+    hint:"$k = y \\times x^2$.",
+    explanation:"$$k = 4 \\times 9 = \\boldsymbol{36}$$",
+    coins:15
+  },
+  {
+    id:17, type:"inverse", subtype:"equation", difficulty:2, format:"fill",
+    question:"$m \\propto \\dfrac{1}{n}$ and $m = 6$ when $n = 5$. Find $m$ when $n = 15$. (Enter a number.)",
+    correct:"2",
+    hint:"Find $k = mn$, then $m = k/n$.",
+    explanation:"$$k = 6(5) = 30$$When $n=15$: $m = \\dfrac{30}{15} = \\boldsymbol{2}$",
+    coins:15
+  },
+  {
+    id:18, type:"inverse", subtype:"application", difficulty:2, format:"mcq",
+    question:"6 workers finish a job in 8 days. How long will 4 workers take?",
+    choices:["10 days","12 days","14 days","16 days"], correct:1,
+    hint:"$k = d \\times w$. Find $k$, then $d$ when $w=4$.",
+    explanation:"$$k = 8(6) = 48$$When $w=4$: $d = \\dfrac{48}{4} = \\boldsymbol{12}$ days.",
+    coins:15
+  },
+  {
+    id:19, type:"inverse", subtype:"application", difficulty:2, format:"fill",
+    question:"A pipe fills a tank in 20 h at 5 L/min. How long at 25 L/min? (Enter a number.)",
+    correct:"4",
+    hint:"$k = t \\times r$. Solve for $t$ when $r=25$.",
+    explanation:"$$k = 20(5) = 100$$When $r=25$: $t = \\dfrac{100}{25} = \\boldsymbol{4}$ h.",
+    coins:15
+  },
+  {
+    id:20, type:"direct", subtype:"table", difficulty:2, format:"mcq",
+    question:"The table shows $y \\propto x$.<br><br><table style='margin:auto;border-collapse:collapse;background:rgba(255,255,255,0.05);border-radius:8px;'><tr style='color:#ffd200;'><th style='padding:8px 16px;border:1px solid rgba(255,255,255,0.15);'>$x$</th><td style='padding:8px 16px;border:1px solid rgba(255,255,255,0.15);'>3</td><td style='padding:8px 16px;border:1px solid rgba(255,255,255,0.15);'>?</td></tr><tr><th style='padding:8px 16px;border:1px solid rgba(255,255,255,0.15);'>$y$</th><td style='padding:8px 16px;border:1px solid rgba(255,255,255,0.15);'>12</td><td style='padding:8px 16px;border:1px solid rgba(255,255,255,0.15);'>32</td></tr></table><br>Find the missing value of $x$.",
+    choices:["$x=6$","$x=8$","$x=10$","$x=12$"], correct:1,
+    hint:"Find $k = y/x$, then solve for $x$ when $y=32$.",
+    explanation:"$$k = \\frac{12}{3} = 4 \\implies y=4x$$When $y=32$: $x = \\dfrac{32}{4} = \\boldsymbol{8}$.",
+    coins:15
+  },
+  {
+    id:21, type:"direct", subtype:"equation", difficulty:2, format:"mcq",
+    question:"$y$ is directly proportional to the <strong>cube</strong> of $x$. Which equation is correct?",
+    choices:["$y = kx^2$","$y = kx^3$","$y = \\dfrac{k}{x^3}$","$y^3 = kx$"], correct:1,
+    hint:"'Cube' means power of 3.",
+    explanation:"$\\boldsymbol{y = kx^3}$",
+    coins:15
+  },
+  {
+    id:22, type:"direct", subtype:"conceptual", difficulty:2, format:"mcq",
+    question:"For $y = kx$, what does the graph of $y$ against $x$ look like?",
+    choices:["Curve through origin","Straight line NOT through origin","Straight line through origin","U-shaped parabola"],
+    correct:2,
+    hint:"The y-intercept in $y = kx$ is 0.",
+    explanation:"$y = kx$ has y-intercept 0, giving a <strong>straight line through the origin</strong>.",
+    coins:15
+  },
+
+  /* ── DIFFICULTY 3 (13 questions) ────────────────────── */
+  {
+    id:23, type:"direct", subtype:"k-value", difficulty:3, format:"fill",
+    question:"Given $y \\propto x^{3}$ and $y = 54$ when $x = 3$. Find $y$ when $x = 2$. (Enter a number.)",
+    correct:"16",
+    hint:"Find $k$ from $y = kx^3$, then substitute $x=2$.",
+    explanation:"$$54 = k(27) \\implies k = 2$$When $x=2$: $y = 2(8) = \\boldsymbol{16}$",
+    coins:20
+  },
+  {
+    id:24, type:"direct", subtype:"table", difficulty:3, format:"mcq",
+    question:"The table shows $y \\propto x$.<br><br><table style='margin:auto;border-collapse:collapse;background:rgba(255,255,255,0.05);border-radius:8px;'><tr style='color:#ffd200;'><th style='padding:8px 16px;border:1px solid rgba(255,255,255,0.15);'>$x$</th><td style='padding:8px 16px;border:1px solid rgba(255,255,255,0.15);'>2</td><td style='padding:8px 16px;border:1px solid rgba(255,255,255,0.15);'>5</td><td style='padding:8px 16px;border:1px solid rgba(255,255,255,0.15);'>8</td></tr><tr><th style='padding:8px 16px;border:1px solid rgba(255,255,255,0.15);'>$y$</th><td style='padding:8px 16px;border:1px solid rgba(255,255,255,0.15);'>10</td><td style='padding:8px 16px;border:1px solid rgba(255,255,255,0.15);'>?</td><td style='padding:8px 16px;border:1px solid rgba(255,255,255,0.15);'>40</td></tr></table><br>Find the missing value of $y$.",
+    choices:["$y=20$","$y=25$","$y=30$","$y=15$"], correct:1,
+    hint:"Find $k$ from a known pair, then $y = kx$ with $x=5$.",
+    explanation:"$k = 10/2 = 5$. When $x=5$: $y = 5(5) = \\boldsymbol{25}$.",
+    coins:20
+  },
+  {
+    id:25, type:"direct", subtype:"application", difficulty:3, format:"mcq",
+    question:"A 3 m pole casts a 4.5 m shadow. What height casts a 9 m shadow?",
+    choices:["5 m","6 m","7.5 m","4 m"], correct:1,
+    hint:"$s = kh$. Find $k$, then solve for $h$ when $s=9$.",
+    explanation:"$$4.5 = k(3) \\implies k = 1.5$$When $s=9$: $h = \\dfrac{9}{1.5} = \\boldsymbol{6}$ m.",
+    coins:20
+  },
+  {
+    id:26, type:"direct", subtype:"application", difficulty:3, format:"mcq",
+    question:"A recipe needs 2.5 cups flour for 12 cookies. How many cups for 60 cookies?",
+    choices:["10 cups","12.5 cups","11 cups","9 cups"], correct:1,
+    hint:"Find $k = F/n$, multiply by 60.",
+    explanation:"$$k = \\frac{2.5}{12}$$For 60 cookies: $F = \\dfrac{2.5}{12}(60) = \\boldsymbol{12.5}$ cups.",
+    coins:20
+  },
+  {
+    id:27, type:"inverse", subtype:"k-value", difficulty:3, format:"fill",
+    question:"Given $y \\propto \\dfrac{1}{\\sqrt{x}}$ and $y = 6$ when $x = 4$. Find $y$ when $x = 9$. (Enter a number.)",
+    correct:"4",
+    hint:"$k = y\\sqrt{x}$. Find $k$, then substitute $x=9$.",
+    explanation:"$$k = 6\\sqrt{4} = 12$$When $x=9$: $y = \\dfrac{12}{3} = \\boldsymbol{4}$",
+    coins:20
+  },
+  {
+    id:28, type:"inverse", subtype:"table", difficulty:3, format:"mcq",
+    question:"The table shows $y \\propto \\dfrac{1}{x}$.<br><br><table style='margin:auto;border-collapse:collapse;background:rgba(255,255,255,0.05);border-radius:8px;'><tr style='color:#ffd200;'><th style='padding:8px 16px;border:1px solid rgba(255,255,255,0.15);'>$x$</th><td style='padding:8px 16px;border:1px solid rgba(255,255,255,0.15);'>2</td><td style='padding:8px 16px;border:1px solid rgba(255,255,255,0.15);'>4</td><td style='padding:8px 16px;border:1px solid rgba(255,255,255,0.15);'>?</td></tr><tr><th style='padding:8px 16px;border:1px solid rgba(255,255,255,0.15);'>$y$</th><td style='padding:8px 16px;border:1px solid rgba(255,255,255,0.15);'>15</td><td style='padding:8px 16px;border:1px solid rgba(255,255,255,0.15);'>7.5</td><td style='padding:8px 16px;border:1px solid rgba(255,255,255,0.15);'>5</td></tr></table><br>Find the missing $x$.",
+    choices:["$x=6$","$x=8$","$x=10$","$x=12$"], correct:0,
+    hint:"$k = xy$. Find $k$, solve for $x$ when $y=5$.",
+    explanation:"$k = 2(15) = 30$. When $y=5$: $x = 30/5 = \\boldsymbol{6}$.",
+    coins:20
+  },
+  {
+    id:29, type:"inverse", subtype:"application", difficulty:3, format:"mcq",
+    question:"Gas: $P \\propto \\dfrac{1}{V}$. When $V = 2\\text{ m}^3$, $P = 150\\text{ kPa}$. Find $P$ when $V = 5\\text{ m}^3$.",
+    choices:["50 kPa","60 kPa","75 kPa","80 kPa"], correct:1,
+    hint:"Boyle's Law: $k = PV$.",
+    explanation:"$$k = 150(2) = 300$$When $V=5$: $P = \\dfrac{300}{5} = \\boldsymbol{60}$ kPa.",
+    coins:20
+  },
+  {
+    id:30, type:"inverse", subtype:"application", difficulty:3, format:"mcq",
+    question:"If $y \\propto \\dfrac{1}{x^{2}}$ and $y = 50$ when $x = 2$, find $y$ when $x = 5$.",
+    choices:["$y=8$","$y=5$","$y=10$","$y=20$"], correct:0,
+    hint:"$y = k/x^2$. Find $k$, substitute $x=5$.",
+    explanation:"$$k = 50(4) = 200$$When $x=5$: $y = \\dfrac{200}{25} = \\boldsymbol{8}$",
+    coins:20
+  },
+  {
+    id:31, type:"direct", subtype:"conceptual", difficulty:3, format:"mcq",
+    question:"Given $y \\propto x^2$, what happens to $y$ if $x$ is <strong>doubled</strong>?",
+    choices:["$y$ doubles","$y$ halves","$y$ is multiplied by 4","$y$ is multiplied by 8"], correct:2,
+    hint:"Substitute $(2x)$ into $y = kx^2$.",
+    explanation:"$$k(2x)^2 = 4kx^2$$So $y$ is <strong>multiplied by 4</strong>.",
+    coins:20
+  },
+  {
+    id:32, type:"inverse", subtype:"conceptual", difficulty:3, format:"mcq",
+    question:"Given $y \\propto \\dfrac{1}{x}$, what happens to $y$ if $x$ is <strong>doubled</strong>?",
+    choices:["$y$ doubles","$y$ is halved","$y$ is multiplied by 4","$y$ is multiplied by $\\dfrac{1}{4}$"], correct:1,
+    hint:"Substitute $(2x)$ into $y = k/x$.",
+    explanation:"$$\\frac{k}{2x} = \\frac{1}{2}\\left(\\frac{k}{x}\\right)$$So $y$ is <strong>halved</strong>.",
+    coins:20
+  },
+  {
+    id:33, type:"direct", subtype:"k-value", difficulty:3, format:"fill",
+    question:"Given $y \\propto (x+2)^2$. If $y = 36$ when $x = 1$, find $k$. (Enter a number.)",
+    correct:"4",
+    hint:"$y = k(x+2)^2$. Substitute $x=1,\\;y=36$.",
+    explanation:"$$36 = k(3)^2 = 9k \\implies k = \\boldsymbol{4}$$",
+    coins:20
+  },
+  {
+    id:34, type:"inverse", subtype:"application", difficulty:3, format:"mcq",
+    question:"Gear teeth $T$ is inversely proportional to rotation speed $R$. A gear with 40 teeth spins at 300 RPM. How fast does a gear with 60 teeth spin?",
+    choices:["200 RPM","450 RPM","150 RPM","100 RPM"], correct:0,
+    hint:"$k = T \\times R$. Solve for $R$ when $T=60$.",
+    explanation:"$$k = 40(300) = 12000$$When $T=60$: $R = \\dfrac{12000}{60} = \\boldsymbol{200}$ RPM.",
+    coins:20
+  },
+  {
+    id:35, type:"direct", subtype:"application", difficulty:3, format:"mcq",
+    question:"Mass $M$ of a metal sphere is directly proportional to $r^3$. Radius 2 cm → 40 g. Find mass when radius = 3 cm.",
+    choices:["60 g","135 g","120 g","90 g"], correct:1,
+    hint:"$M = kr^3$. Find $k$, substitute $r=3$.",
+    explanation:"$$40 = k(8) \\implies k = 5$$When $r=3$: $M = 5(27) = \\boldsymbol{135}$ g.",
+    coins:20
+  }
+];
+
+/* ════════════════════════════════════════════════
+   GAME STATE
+════════════════════════════════════════════════ */
+const QUESTIONS_PER_ROUND = 10;
+
+let gameState = {
+  playerName:"", gameMode:"practice", difficultyMode:"standard",
+  score:0, coins:0, streak:0, maxStreak:0, correct:0, wrong:0,
+  currentQ:0, questions:[], answers:[],
+  lifelines:{ hint:1, fifty:1, skip:1 },
+  timerInterval:null, timeLeft:60, answered:false, spinUsed:false
+};
+
+let selectedMode       = "practice";
+let selectedDifficulty = "standard";
+
+/* ── SCREEN / SELECTOR HELPERS ── */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const showHud = (id === 'questionScreen' || id === 'spinScreen');
+  document.getElementById('gameHud').style.display = showHud ? 'flex' : 'none';
+}
+
+function selectMode(mode, el) {
+  selectedMode = mode;
+  ['modePractice','modeChallenge'].forEach(id =>
+    document.getElementById(id).classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function selectDifficulty(diff, el) {
+  selectedDifficulty = diff;
+  ['diffStandard','diffAdvanced'].forEach(id =>
+    document.getElementById(id).classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+/* ════════════════════════════════════════════════
+   START GAME
+════════════════════════════════════════════════ */
+function startGame() {
+  const name = document.getElementById('playerName').value.trim();
+  if (!name) {
+    const inp = document.getElementById('playerName');
+    inp.style.borderColor = '#f53844';
+    inp.placeholder = 'Please enter your name!';
+    return;
+  }
+
+  const pool = questionBank.filter(q =>
+    selectedDifficulty === 'standard' ? q.difficulty <= 2 : q.difficulty >= 2
+  );
+
+  gameState = {
+    playerName: name, gameMode: selectedMode, difficultyMode: selectedDifficulty,
+    score:0, coins:0, streak:0, maxStreak:0, correct:0, wrong:0,
+    currentQ:0, questions: shuffleArray(pool).slice(0, QUESTIONS_PER_ROUND),
+    answers:[], lifelines:{ hint:1, fifty:1, skip:1 },
+    timerInterval:null, timeLeft:60, answered:false, spinUsed:false
+  };
+
+  document.getElementById('hudName').textContent = name;
+  updateHUD();
+  showScreen('questionScreen');
+  loadQuestion();
+}
+
+/* ════════════════════════════════════════════════
+   LOAD QUESTION
+════════════════════════════════════════════════ */
+function loadQuestion() {
+  const q = gameState.questions[gameState.currentQ];
+  gameState.answered = false;
+
+  document.getElementById('progressBar').style.width =
+    ((gameState.currentQ / QUESTIONS_PER_ROUND) * 100) + '%';
+  document.getElementById('progressText').textContent =
+    `Question ${gameState.currentQ + 1} of ${QUESTIONS_PER_ROUND}`;
+
+  // Badge
+  const badge = document.getElementById('questionTypeBadge');
+  if (q.subtype === 'conceptual') {
+    badge.textContent = '🧠 Conceptual'; badge.className = 'question-type-badge badge-conceptual';
+  } else if (q.type === 'direct') {
+    badge.textContent = '↗️ Direct';     badge.className = 'question-type-badge badge-direct';
+  } else {
+    badge.textContent = '↘️ Inverse';    badge.className = 'question-type-badge badge-inverse';
+  }
+  document.getElementById('difficultyStars').textContent =
+    ['★☆☆','★★☆','★★★'][q.difficulty - 1];
+
+  // Reset
+  document.getElementById('feedbackBox').style.display = 'none';
+  document.getElementById('hintBox').style.display     = 'none';
+
+  // Streak
+  const s = gameState.streak;
+  document.getElementById('streakDisplay').style.display = s >= 2 ? 'block' : 'none';
+  if (s >= 2) {
+    document.getElementById('streakFlames').textContent = '🔥'.repeat(Math.min(s, 5));
+    document.getElementById('streakText').textContent   = `${s}× Streak Bonus!`;
+  }
+
+  // Lifelines
+  document.getElementById('hintLifeline').disabled  = !gameState.lifelines.hint;
+  document.getElementById('fiftyLifeline').disabled =
+    !gameState.lifelines.fifty || q.format !== 'mcq';
+  document.getElementById('skipLifeline').disabled  = !gameState.lifelines.skip;
+
+  document.getElementById('questionText').innerHTML = q.question;
+  buildAnswerArea(q);
+  clearTimerInterval();
+  setupTimer();
+  typesetElement('questionScreen');
+}
+
+/* ════════════════════════════════════════════════
+   BUILD ANSWER AREA
+════════════════════════════════════════════════ */
+function buildAnswerArea(q) {
+  const area = document.getElementById('answerArea');
+  area.innerHTML = '';
+
+  if (q.format === 'mcq') {
+    const grid = document.createElement('div');
+    grid.className = 'choices-grid';
+    q.choices.forEach((choice, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.innerHTML =
+        `<span class="choice-label">${['A','B','C','D'][i]}.</span>` +
+        `<span>${choice}</span>`;
+      btn.addEventListener('click', () => submitMCQ(i, btn));
+      grid.appendChild(btn);
+    });
+    area.appendChild(grid);
+  } else {
+    const wrap = document.createElement('div');
+    wrap.className = 'fill-blank-container';
+    wrap.innerHTML =
+      `<input type="text" class="fill-blank-input" id="fillInput"
+              placeholder="Type your answer here…" autocomplete="off">
+       <button class="submit-answer-btn" id="submitFillBtn">Submit Answer ✓</button>`;
+    area.appendChild(wrap);
+    document.getElementById('fillInput')
+      .addEventListener('keydown', e => { if (e.key === 'Enter') submitFill(); });
+    document.getElementById('submitFillBtn')
+      .addEventListener('click', submitFill);
+  }
+}
+
+/* ════════════════════════════════════════════════
+   SUBMIT — MCQ
+════════════════════════════════════════════════ */
+function submitMCQ(selectedIdx, btn) {
+  if (gameState.answered) return;
+  gameState.answered = true;
+  clearTimerInterval();
+
+  const q  = gameState.questions[gameState.currentQ];
+  const ok = selectedIdx === q.correct;
+  const all = document.querySelectorAll('.choice-btn');
+  all.forEach(b => b.disabled = true);
+
+  if (ok) {
+    btn.classList.add('correct');
+  } else {
+    btn.classList.add('wrong');
+    all[q.correct].classList.add('reveal-correct');
+  }
+  processAnswer(ok, q);
+}
+
+/* ════════════════════════════════════════════════
+   SUBMIT — FILL IN
+   Supports: exact string, numeric tolerance,
+   and optional acceptedAnswers[] array
+════════════════════════════════════════════════ */
+function submitFill() {
+  if (gameState.answered) return;
+  const input = document.getElementById('fillInput');
+  const raw   = input.value.trim();
+  if (!raw) { input.focus(); return; }
+
+  gameState.answered = true;
+  clearTimerInterval();
+
+  const q        = gameState.questions[gameState.currentQ];
+  const accepted = [q.correct, ...(q.acceptedAnswers || [])];
+  const ok = accepted.some(ans => {
+    if (raw.toLowerCase() === String(ans).toLowerCase()) return true;
+    const n1 = parseFloat(raw), n2 = parseFloat(ans);
+    return !isNaN(n1) && !isNaN(n2) && Math.abs(n1 - n2) < 0.0001;
+  });
+
+  input.disabled = true;
+  document.getElementById('submitFillBtn').disabled = true;
+  input.classList.add(ok ? 'correct' : 'wrong');
+
+  if (!ok) {
+    const reveal = document.createElement('div');
+    reveal.className = 'correct-answer-reveal';
+    reveal.textContent = `✓ Correct answer: ${q.correct}`;
+    input.parentNode.appendChild(reveal);
+  }
+  processAnswer(ok, q);
+}
+
+/* ════════════════════════════════════════════════
+   PROCESS ANSWER
+════════════════════════════════════════════════ */
+function processAnswer(isCorrect, q) {
+  const fb     = document.getElementById('feedbackBox');
+  const title  = document.getElementById('feedbackTitle');
+  const expDiv = document.getElementById('feedbackExplanation');
+  const coinEl = document.getElementById('coinEarned');
+
+  if (isCorrect) {
+    gameState.correct++;
+    gameState.streak++;
+    gameState.maxStreak = Math.max(gameState.maxStreak, gameState.streak);
+
+    const bonusMult = Math.min(gameState.streak, 5) - 1;
+    const gained    = (q.difficulty * 10) + (bonusMult * 5);
+    gameState.score += gained;
+
+    const coinsEarned = q.coins + (gameState.streak >= 3 ? 5 : 0);
+    gameState.coins  += coinsEarned;
+
+    fb.className       = 'feedback-box correct';
+    title.innerHTML    = `✅ Correct! <span style="color:#38ef7d;">+${gained} pts</span>`;
+    coinEl.textContent = `+${coinsEarned} 💰`;
+  } else {
+    gameState.wrong++;
+    gameState.streak   = 0;
+    fb.className       = 'feedback-box wrong';
+    title.textContent  = "❌ Not quite — here's the solution:";
+    coinEl.textContent = '';
+  }
+
+  expDiv.innerHTML = q.explanation;
+  fb.style.display = 'block';
+  updateHUD();
+
+  gameState.answers.push({
+    q: gameState.currentQ + 1,
+    type: q.type, subtype: q.subtype,
+    isCorrect, skipped: false
+  });
+
+  typesetElement('feedbackBox');
+}
+
+/* ════════════════════════════════════════════════
+   NEXT QUESTION
+════════════════════════════════════════════════ */
+function nextQuestion() {
+  gameState.currentQ++;
+  if (gameState.currentQ >= QUESTIONS_PER_ROUND) {
+    clearTimerInterval();
+    document.getElementById('spinCoinCount').textContent = gameState.coins;
+    ['reel1','reel2','reel3'].forEach(id =>
+      document.getElementById(id).textContent = '❓');
+    const btn = document.getElementById('spinBtn');
+    btn.textContent = '🎲 SPIN!';
+    btn.disabled    = false;
+    btn.onclick     = spinSlots;
+    document.getElementById('spinResultDisplay').innerHTML =
+      '<span style="color:#a8d8ea;">Press SPIN to try your luck!</span>';
+    showScreen('spinScreen');
+  } else {
+    loadQuestion();
+  }
+}
+
+/* ════════════════════════════════════════════════
+   LIFELINES
+════════════════════════════════════════════════ */
+function useHint() {
+  if (!gameState.lifelines.hint || gameState.answered) return;
+  gameState.lifelines.hint = 0;
+  document.getElementById('hintLifeline').disabled = true;
+  document.getElementById('hintText').innerHTML =
+    gameState.questions[gameState.currentQ].hint;
+  document.getElementById('hintBox').style.display = 'block';
+  gameState.coins = Math.max(0, gameState.coins - 3);
+  updateHUD();
+  typesetElement('hintBox');
+}
+
+function useFiftyFifty() {
+  if (!gameState.lifelines.fifty || gameState.answered) return;
+  const q = gameState.questions[gameState.currentQ];
+  if (q.format !== 'mcq') return;
+  gameState.lifelines.fifty = 0;
+  document.getElementById('fiftyLifeline').disabled = true;
+
+  const wrongIdx = [0,1,2,3].filter(i => i !== q.correct);
+  const toHide   = shuffleArray(wrongIdx).slice(0, 2);
+  const btns     = document.querySelectorAll('.choice-btn');
+  toHide.forEach(i => {
+    btns[i].disabled = true;
+    btns[i].classList.add('eliminated');
+  });
+  gameState.coins = Math.max(0, gameState.coins - 5);
+  updateHUD();
+}
+
+function useSkip() {
+  if (!gameState.lifelines.skip || gameState.answered) return;
+  const q = gameState.questions[gameState.currentQ];
+  gameState.lifelines.skip = 0;
+  document.getElementById('skipLifeline').disabled = true;
+  gameState.answered = true;
+  clearTimerInterval();
+  gameState.wrong++;
+  gameState.streak = 0;
+  updateHUD();
+  gameState.answers.push({
+    q: gameState.currentQ + 1,
+    type: q.type, subtype: q.subtype,
+    isCorrect: false, skipped: true
+  });
+  nextQuestion();
+}
+
+/* ════════════════════════════════════════════════
+   TIMER  — shows live countdown seconds
+════════════════════════════════════════════════ */
+function setupTimer() {
+  if (gameState.gameMode !== 'challenge') {
+    document.getElementById('timerWrapper').style.display = 'none';
+    return;
+  }
+  const LIMIT = 60;
+  gameState.timeLeft = LIMIT;
+  document.getElementById('timerWrapper').style.display = 'block';
+
+  const fill      = document.getElementById('timerFill');
+  const countdown = document.getElementById('timerCountdown');
+  fill.style.width    = '100%';
+  fill.className      = 'timer-fill';
+  countdown.textContent = `${LIMIT}s`;
+  countdown.className   = 'timer-countdown';
+
+  gameState.timerInterval = setInterval(() => {
+    gameState.timeLeft--;
+    const pct = (gameState.timeLeft / LIMIT) * 100;
+    fill.style.width      = pct + '%';
+    countdown.textContent = `${gameState.timeLeft}s`;
+
+    const warn = pct <= 30;
+    fill.className      = 'timer-fill'      + (warn ? ' warning' : '');
+    countdown.className = 'timer-countdown' + (warn ? ' warning' : '');
+
+    if (gameState.timeLeft <= 0) {
+      clearTimerInterval();
+      if (!gameState.answered) {
+        gameState.answered = true;
+        processAnswer(false, gameState.questions[gameState.currentQ]);
+      }
+    }
+  }, 1000);
+}
+
+function clearTimerInterval() {
+  clearInterval(gameState.timerInterval);
+  gameState.timerInterval = null;
+}
+
+/* ════════════════════════════════════════════════
+   SLOT MACHINE
+════════════════════════════════════════════════ */
+const SYMBOLS = ['🌟','💎','🔥','⚡','🎯','🍀','💫','🎲'];
+let isSpinning = false;
+
+function spinSlots() {
+  if (isSpinning || gameState.spinUsed) return;
+  isSpinning = true;
+  gameState.spinUsed = true;
+  document.getElementById('spinBtn').disabled = true;
+
+  const results = [];
+  ['reel1','reel2','reel3'].forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.classList.add('spinning');
+    const iv = setInterval(() => {
+      el.textContent = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+    }, 80);
+    setTimeout(() => {
+      clearInterval(iv);
+      el.classList.remove('spinning');
+      const sym = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+      el.textContent = sym;
+      results.push(sym);
+      if (i === 2) setTimeout(() => evaluateSpin(results), 400);
+    }, 900 + i * 700);
+  });
+}
+
+function evaluateSpin(results) {
+  isSpinning = false;
+  const [a, b, c] = results;
+  let bonus = 5, msg = 'Better luck next time! +5 consolation coins.', winType = 'none';
+
+  if (a === b && b === c) {
+    winType = 'three';
+    if      (a === '🌟') { bonus = 50; msg = '🌟 STAR JACKPOT!'; }
+    else if (a === '💎') { bonus = 40; msg = '💎 DIAMOND JACKPOT!'; }
+    else if (a === '🔥') { bonus = 35; msg = '🔥 FIRE JACKPOT!'; }
+    else                  { bonus = 25; msg = `Three ${a}! Bonus!`; }
+  } else if (a===b || b===c || a===c) {
+    winType = 'two'; bonus = 10; msg = 'Two of a kind! +10 coins 🎉';
+  }
+
+  gameState.coins += bonus;
+  updateHUD();
+  // update coin count shown on spin screen
+  document.getElementById('spinCoinCount').textContent = gameState.coins;
+
+  const col = winType==='three' ? '#ffd200' : winType==='two' ? '#38ef7d' : '#a8d8ea';
+  document.getElementById('spinResultDisplay').innerHTML =
+    `<span style="color:${col};font-weight:bold;">${msg}</span>`;
+
+  if (winType === 'three') {
+    setTimeout(() => {
+      document.getElementById('winEmoji').textContent  = '🎰';
+      document.getElementById('winTitle').textContent  = 'JACKPOT!';
+      document.getElementById('winAmount').textContent = `+${bonus} Coins!`;
+      document.getElementById('winMessage').textContent = msg;
+      document.getElementById('winOverlay').classList.add('show');
+      spawnConfetti();
+    }, 400);
+  } else {
+    const btn = document.getElementById('spinBtn');
+    btn.textContent = '🚀 See Results';
+    btn.disabled    = false;
+    btn.onclick     = goToResults;
+  }
+}
+
+function closeWinOverlay() {
+  document.getElementById('winOverlay').classList.remove('show');
+  document.querySelectorAll('.confetti-piece').forEach(c => c.remove());
+  const btn = document.getElementById('spinBtn');
+  btn.textContent = '🚀 See Results';
+  btn.disabled    = false;
+  btn.onclick     = goToResults;
+}
+
+function spawnConfetti() {
+  const colours = ['#ffd200','#38ef7d','#667eea','#f53844','#f7971e','#11998e'];
+  for (let i = 0; i < 70; i++) {
+    setTimeout(() => {
+      const c = document.createElement('div');
+      c.className = 'confetti-piece';
+      c.style.cssText =
+        `left:${Math.random()*100}vw;` +
+        `background:${colours[Math.floor(Math.random()*colours.length)]};` +
+        `border-radius:${Math.random()>0.5?'50%':'2px'};` +
+        `animation-duration:${2+Math.random()*2}s;` +
+        `animation-delay:${Math.random()*0.4}s;`;
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 4500);
+    }, i * 25);
+  }
+}
+
+/* ════════════════════════════════════════════════
+   RESULTS
+════════════════════════════════════════════════ */
+function goToResults() {
+  clearTimerInterval();
+  showScreen('resultsScreen');
+
+  const diffLabel = gameState.difficultyMode === 'standard' ? '🎯 Standard' : '🔥 Advanced';
+  const modeLabel = gameState.gameMode === 'practice' ? '📚 Practice' : '⚡ Challenge';
+  document.getElementById('resultsPlayerName').textContent =
+    `🎮 ${gameState.playerName} — ${diffLabel} | ${modeLabel}`;
+
+  document.getElementById('resultsScore').textContent  = gameState.score;
+  document.getElementById('statCorrect').textContent   = gameState.correct;
+  document.getElementById('statWrong').textContent     = gameState.wrong;
+  document.getElementById('statCoins').textContent     = gameState.coins;
+
+  const pct = Math.round(gameState.correct / QUESTIONS_PER_ROUND * 100);
+  let msg =
+    pct === 100 ? '🌟 Perfect score! You are a Proportion Master!' :
+    pct >= 80   ? `🎉 Excellent! ${pct}% — outstanding work!` :
+    pct >= 60   ? `👍 Good effort! ${pct}% — keep practising!` :
+    pct >= 40   ? `📚 ${pct}% — review the key concepts and try again!` :
+                  `💪 ${pct}% — every attempt makes you better!`;
+  if (gameState.maxStreak >= 5) msg += ` 🔥 ${gameState.maxStreak}-question streak!`;
+  document.getElementById('performanceMsg').textContent = msg;
+
+  const list = document.getElementById('reviewList');
+  list.innerHTML = '';
+  gameState.answers.forEach(a => {
+    const div    = document.createElement('div');
+    div.className = 'review-item ' + (a.isCorrect ? 'correct-item' : 'wrong-item');
+    const icon   = a.skipped ? '⏭️' : (a.isCorrect ? '✅' : '❌');
+    const tagCls = a.type === 'direct' ? 'tag-direct' : 'tag-inverse';
+    const tagLbl = a.type === 'direct' ? 'Direct'     : 'Inverse';
+    div.innerHTML =
+      `<span>${icon}</span>
+       <span style="font-weight:bold;">Q${a.q}</span>
+       <span class="review-tag ${tagCls}">${tagLbl}</span>
+       <span style="color:#a8d8ea;font-size:0.85em;">${a.subtype}</span>
+       ${a.skipped ? '<span style="color:#a8d8ea;font-size:0.8em;">(skipped)</span>' : ''}`;
+    list.appendChild(div);
+  });
+
+  saveLeaderboard();
+}
+
+/* ════════════════════════════════════════════════
+   LEADERBOARD
+════════════════════════════════════════════════ */
+function saveLeaderboard() {
+  const KEY   = 'proportionQuestBoard';
+  const board = JSON.parse(localStorage.getItem(KEY) || '[]');
+  board.push({
+    name   : gameState.playerName,
+    score  : gameState.score,
+    coins  : gameState.coins,
+    correct: gameState.correct,
+    mode   : `${gameState.difficultyMode} · ${gameState.gameMode}`,
+    date   : new Date().toLocaleDateString()
+  });
+  board.sort((a,b) => b.score - a.score);
+  localStorage.setItem(KEY, JSON.stringify(board.slice(0, 10)));
+}
+
+function showLeaderboard() {
+  const KEY    = 'proportionQuestBoard';
+  const board  = JSON.parse(localStorage.getItem(KEY) || '[]');
+  const cont   = document.getElementById('leaderboardContent');
+  const medals = ['🥇','🥈','🥉'];
+
+  if (!board.length) {
+    cont.innerHTML = '<p style="text-align:center;color:#a8d8ea;">No entries yet!</p>';
+  } else {
+    let html =
+      `<table class="leaderboard-table"><thead><tr>
+         <th>Rank</th><th>Name</th><th>Score</th>
+         <th>Coins</th><th>Mode</th><th>Date</th>
+       </tr></thead><tbody>`;
+    board.forEach((e, i) => {
+      const me = e.name === gameState.playerName && e.score === gameState.score;
+      html +=
+        `<tr class="${me ? 'highlight-row' : ''}">
+           <td>${medals[i] || (i+1)}</td>
+           <td>${e.name}${me ? ' 👈' : ''}</td>
+           <td style="color:#ffd200;font-weight:bold;">${e.score}</td>
+           <td style="color:#38ef7d;">💰 ${e.coins}</td>
+           <td style="color:#a8d8ea;font-size:0.88em;">${e.mode}</td>
+           <td style="color:#a8d8ea;font-size:0.82em;">${e.date}</td>
+         </tr>`;
+    });
+    html += '</tbody></table>';
+    cont.innerHTML = html;
+  }
+  showScreen('leaderboardScreen');
+}
+
+/* ════════════════════════════════════════════════
+   RESTART  — resets selector cards to defaults
+════════════════════════════════════════════════ */
+function restartGame() {
+  clearTimerInterval();
+  document.getElementById('gameHud').style.display = 'none';
+
+  // Reset visual state of cards
+  ['diffStandard','diffAdvanced','modePractice','modeChallenge']
+    .forEach(id => document.getElementById(id).classList.remove('selected'));
+  document.getElementById('diffStandard').classList.add('selected');
+  document.getElementById('modePractice').classList.add('selected');
+  selectedDifficulty = 'standard';
+  selectedMode       = 'practice';
+
+  showScreen('welcomeScreen');
+}
+
+/* ════════════════════════════════════════════════
+   HELPERS
+════════════════════════════════════════════════ */
+function updateHUD() {
+  document.getElementById('hudScore').textContent  = gameState.score;
+  document.getElementById('hudCoins').textContent  = gameState.coins;
+  document.getElementById('hudStreak').textContent = gameState.streak;
+}
+
+function typesetElement(id) {
+  if (window.MathJax && MathJax.typesetPromise) {
+    const el = document.getElementById(id);
+    if (el) MathJax.typesetPromise([el]).catch(err => console.warn('MathJax:', err));
+  }
+}
+
+function shuffleArray(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+</script>
+</body>
+</html>
